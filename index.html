@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>칸반 보드</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header-container">
+            <h1>
+                칸반 보드
+                <div class="board-selector">
+                    <select id="board-select">
+                        <option value="">로딩 중...</option>
+                    </select>
+                </div>
+            </h1>
+            <div class="header-actions">
+                <button class="share-btn" id="share-btn" title="보드 공유">👥 공유</button>
+                <button class="activity-btn" id="activity-btn" title="활동 로그">📋 활동</button>
+                <div class="user-info">
+                    <span id="user-email"></span>
+                    <button class="logout-btn" id="logout-btn">로그아웃</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="board">
+            <div class="column" data-status="todo">
+                <div class="column-header">
+                    <h2>To Do</h2>
+                    <span class="card-count">0</span>
+                </div>
+                <div class="card-list" id="todo-list"></div>
+                <button class="add-card-btn" data-column="todo">+ 카드 추가</button>
+            </div>
+
+            <div class="column" data-status="in-progress">
+                <div class="column-header">
+                    <h2>In Progress</h2>
+                    <span class="card-count">0</span>
+                </div>
+                <div class="card-list" id="in-progress-list"></div>
+                <button class="add-card-btn" data-column="in-progress">+ 카드 추가</button>
+            </div>
+
+            <div class="column" data-status="done">
+                <div class="column-header">
+                    <h2>Done</h2>
+                    <span class="card-count">0</span>
+                </div>
+                <div class="card-list" id="done-list"></div>
+                <button class="add-card-btn" data-column="done">+ 카드 추가</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 카드 추가 모달 -->
+    <div class="modal" id="card-modal">
+        <div class="modal-content">
+            <span class="close" data-modal="card-modal">&times;</span>
+            <h2>새 카드 추가</h2>
+            <input type="text" id="card-title" placeholder="카드 제목을 입력하세요">
+            <textarea id="card-description" placeholder="카드 설명을 입력하세요 (선택사항)"></textarea>
+            <button id="save-card">저장</button>
+        </div>
+    </div>
+
+    <!-- 보드 공유 모달 -->
+    <div class="modal" id="share-modal">
+        <div class="modal-content">
+            <span class="close" data-modal="share-modal">&times;</span>
+            <h2>보드 공유</h2>
+
+            <div class="share-section">
+                <h3>멤버 초대</h3>
+                <div class="invite-form">
+                    <input type="email" id="invite-email" placeholder="이메일 주소 입력">
+                    <select id="invite-role">
+                        <option value="viewer">뷰어 (보기만)</option>
+                        <option value="editor">편집자 (수정 가능)</option>
+                    </select>
+                    <button id="invite-member-btn">초대</button>
+                </div>
+                <p class="hint">초대할 사용자의 이메일 주소를 입력하세요. 해당 이메일로 가입된 사용자만 초대됩니다.</p>
+            </div>
+
+            <div class="share-section">
+                <h3>현재 멤버</h3>
+                <div id="members-list" class="members-list">
+                    <p class="loading">멤버 목록을 불러오는 중...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 활동 로그 사이드바 -->
+    <div class="sidebar" id="activity-sidebar">
+        <div class="sidebar-header">
+            <h2>활동 로그</h2>
+            <button class="close-sidebar" id="close-activity">&times;</button>
+        </div>
+        <div class="sidebar-content">
+            <div id="activity-list" class="activity-list">
+                <p class="loading">활동 로그를 불러오는 중...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

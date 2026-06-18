@@ -1,0 +1,11 @@
+# 환경 변수 (주의: config.js는 public key를 포함하므로 커밋 가능)
+# 하지만 보안을 위해 제외하려면 아래 주석 해제
+# config.js
+
+# 로그 파일
+*.log
+
+# 임시 파일
+*.tmp
+.DS_Store
+Thumbs.db

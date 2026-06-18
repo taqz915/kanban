@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>칸반 보드 - 유닛 테스트</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        .test-result {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #ccc;
+        }
+        .test-result.pass {
+            border-left-color: #10b981;
+        }
+        .test-result.fail {
+            border-left-color: #ff4757;
+        }
+        .test-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .test-message {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        .summary {
+            background: #667eea;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+        .summary h2 {
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>칸반 보드 유닛 테스트</h1>
+    <div id="test-results"></div>
+    <div id="summary" class="summary"></div>
+
+    <script>
+        // 테스트 결과 저장
+        const testResults = [];
+
+        // 간단한 테스트 프레임워크
+        function test(name, fn) {
+            try {
+                fn();
+                testResults.push({ name, status: 'pass', message: '통과' });
+            } catch (error) {
+                testResults.push({ name, status: 'fail', message: error.message });
+            }
+        }
+
+        function assertEquals(actual, expected, message) {
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+                throw new Error(message || `예상: ${JSON.stringify(expected)}, 실제: ${JSON.stringify(actual)}`);
+            }
+        }
+
+        function assertTrue(condition, message) {
+            if (!condition) {
+                throw new Error(message || '조건이 false입니다');
+            }
+        }
+
+        function assertFalse(condition, message) {
+            if (condition) {
+                throw new Error(message || '조건이 true입니다');
+            }
+        }
+
+        function assertThrows(fn, message) {
+            let thrown = false;
+            try {
+                fn();
+            } catch (e) {
+                thrown = true;
+            }
+            if (!thrown) {
+                throw new Error(message || '예외가 발생하지 않았습니다');
+            }
+        }
+
+        // localStorage 모킹 및 초기화
+        localStorage.clear();
+        let cards = {
+            'todo': [],
+            'in-progress': [],
+            'done': []
+        };
+
+        // 테스트용 헬퍼 함수들 (script.js의 함수 시뮬레이션)
+        function saveCardsTest() {
+            localStorage.setItem('kanban-cards', JSON.stringify(cards));
+        }
+
+        function loadCardsTest() {
+            const savedCards = localStorage.getItem('kanban-cards');
+            if (savedCards) {
+                cards = JSON.parse(savedCards);
+            }
+            return cards;
+        }
+
+        function addCardTest(column, title, description) {
+            const card = {
+                id: Date.now(),
+                title: title,
+                description: description
+            };
+            cards[column].push(card);
+            return card;
+        }
+
+        function deleteCardTest(cardId, status) {
+            const originalLength = cards[status].length;
+            cards[status] = cards[status].filter(card => card.id !== cardId);
+            return cards[status].length < originalLength;
+        }
+
+        function moveCardTest(cardId, fromStatus, toStatus) {
+            const cardIndex = cards[fromStatus].findIndex(card => card.id === cardId);
+            if (cardIndex !== -1) {
+                const [card] = cards[fromStatus].splice(cardIndex, 1);
+                cards[toStatus].push(card);
+                return true;
+            }
+            return false;
+        }
+
+        // 테스트 시작
+        console.log('테스트 시작...');
+
+        // 1. 데이터 구조 테스트
+        test('초기 cards 객체는 3개의 빈 배열을 가져야 함', () => {
+            assertEquals(cards['todo'].length, 0);
+            assertEquals(cards['in-progress'].length, 0);
+            assertEquals(cards['done'].length, 0);
+        });
+
+        // 2. 카드 생성 테스트
+        test('카드를 todo 컬럼에 추가할 수 있어야 함', () => {
+            const card = addCardTest('todo', '테스트 카드', '테스트 설명');
+            assertEquals(cards['todo'].length, 1);
+            assertEquals(card.title, '테스트 카드');
+            assertEquals(card.description, '테스트 설명');
+            assertTrue(card.id > 0, 'ID가 생성되어야 함');
+        });
+
+        test('여러 개의 카드를 추가할 수 있어야 함', () => {
+            addCardTest('todo', '카드 2', '설명 2');
+            addCardTest('in-progress', '카드 3', '설명 3');
+            assertEquals(cards['todo'].length, 2);
+            assertEquals(cards['in-progress'].length, 1);
+        });
+
+        // 3. localStorage 저장 테스트
+        test('cards를 localStorage에 저장할 수 있어야 함', () => {
+            saveCardsTest();
+            const saved = localStorage.getItem('kanban-cards');
+            assertTrue(saved !== null, 'localStorage에 저장되어야 함');
+            const parsed = JSON.parse(saved);
+            assertEquals(parsed['todo'].length, 2);
+        });
+
+        // 4. localStorage 로드 테스트
+        test('localStorage에서 cards를 불러올 수 있어야 함', () => {
+            cards = { 'todo': [], 'in-progress': [], 'done': [] }; // 초기화
+            const loaded = loadCardsTest();
+            assertEquals(loaded['todo'].length, 2);
+            assertEquals(loaded['in-progress'].length, 1);
+        });
+
+        // 5. 카드 삭제 테스트
+        test('카드를 삭제할 수 있어야 함', () => {
+            const cardToDelete = cards['todo'][0];
+            const deleted = deleteCardTest(cardToDelete.id, 'todo');
+            assertTrue(deleted, '카드가 삭제되어야 함');
+            assertEquals(cards['todo'].length, 1);
+        });
+
+        test('존재하지 않는 카드 삭제는 실패해야 함', () => {
+            const deleted = deleteCardTest(999999999, 'todo');
+            assertFalse(deleted, '존재하지 않는 카드는 삭제되지 않아야 함');
+        });
+
+        // 6. 카드 이동 테스트
+        test('카드를 다른 컬럼으로 이동할 수 있어야 함', () => {
+            const cardToMove = cards['todo'][0];
+            const moved = moveCardTest(cardToMove.id, 'todo', 'done');
+            assertTrue(moved, '카드가 이동되어야 함');
+            assertEquals(cards['todo'].length, 0);
+            assertEquals(cards['done'].length, 1);
+        });
+
+        test('존재하지 않는 카드 이동은 실패해야 함', () => {
+            const moved = moveCardTest(999999999, 'todo', 'done');
+            assertFalse(moved, '존재하지 않는 카드는 이동되지 않아야 함');
+        });
+
+        // 7. 카드 데이터 무결성 테스트
+        test('이동한 카드의 데이터는 보존되어야 함', () => {
+            const movedCard = cards['done'][0];
+            assertEquals(movedCard.title, '테스트 카드');
+            assertEquals(movedCard.description, '테스트 설명');
+        });
+
+        // 8. 빈 제목 검증 테스트
+        test('제목이 빈 문자열인 경우를 감지할 수 있어야 함', () => {
+            const emptyTitle = '   ';
+            const trimmed = emptyTitle.trim();
+            assertEquals(trimmed, '', 'trim된 빈 문자열은 빈 문자열이어야 함');
+        });
+
+        // 9. JSON 직렬화/역직렬화 테스트
+        test('카드 데이터를 JSON으로 직렬화하고 다시 복원할 수 있어야 함', () => {
+            const testData = {
+                'todo': [{ id: 1, title: '테스트', description: '설명' }],
+                'in-progress': [],
+                'done': []
+            };
+            const serialized = JSON.stringify(testData);
+            const deserialized = JSON.parse(serialized);
+            assertEquals(deserialized['todo'][0].id, 1);
+            assertEquals(deserialized['todo'][0].title, '테스트');
+        });
+
+        // 10. 카드 개수 계산 테스트
+        test('각 컬럼의 카드 개수를 정확히 계산할 수 있어야 함', () => {
+            addCardTest('todo', '새 카드 1', '');
+            addCardTest('todo', '새 카드 2', '');
+            addCardTest('in-progress', '진행 중', '');
+
+            assertEquals(cards['todo'].length, 2);
+            assertEquals(cards['in-progress'].length, 2);
+            assertEquals(cards['done'].length, 1);
+        });
+
+        // 결과 렌더링
+        const resultsDiv = document.getElementById('test-results');
+        testResults.forEach(result => {
+            const div = document.createElement('div');
+            div.className = `test-result ${result.status}`;
+            div.innerHTML = `
+                <div class="test-name">${result.status === 'pass' ? '✓' : '✗'} ${result.name}</div>
+                <div class="test-message">${result.message}</div>
+            `;
+            resultsDiv.appendChild(div);
+        });
+
+        // 요약 표시
+        const passed = testResults.filter(r => r.status === 'pass').length;
+        const failed = testResults.filter(r => r.status === 'fail').length;
+        const total = testResults.length;
+
+        const summaryDiv = document.getElementById('summary');
+        summaryDiv.innerHTML = `
+            <h2>테스트 요약</h2>
+            <p>총 ${total}개 테스트</p>
+            <p>✓ 통과: ${passed}</p>
+            <p>✗ 실패: ${failed}</p>
+            <p>성공률: ${((passed/total)*100).toFixed(1)}%</p>
+        `;
+
+        console.log(`테스트 완료: ${passed}/${total} 통과`);
+    </script>
+</body>
+</html>
